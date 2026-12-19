@@ -1,0 +1,18 @@
+{
+  "name": "お休み前の自己共感アプリ",
+  "short_name": "自己共感",
+  "lang": "ja",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#10162c",
+  "theme_color": "#232946",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

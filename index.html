@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="自己共感" />
+    <meta name="theme-color" content="#232946" />
+    <title>お休み前の自己共感アプリ</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e9eaf3;
+        --surface: #f6f4ec;
+        --surface-2: #eef0f7;
+        --text: #232946;
+        --dim: #565e7d;
+        --border: #c9cde0;
+        --accent: #a96f1f;
+        --on-accent: #fffaf0;
+        --moon: #e8b36a;
+        --chip: #ffffff;
+        --danger: #b42318;
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10162c;
+          --surface: #1a2140;
+          --surface-2: #141b33;
+          --text: #f2ead8;
+          --dim: #a7b2d8;
+          --border: #2e3860;
+          --accent: #e8b36a;
+          --on-accent: #2a1e08;
+          --moon: #f2d492;
+          --chip: #1f2849;
+          --danger: #f08a80;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif;
+        line-height: 1.625;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; min-height: 44px; }
+      button:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .mincho {
+        font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+      }
+      .wrap { max-width: 42rem; margin: 0 auto; padding: 0 1.25rem 9rem; }
+      .dim { color: var(--dim); }
+      .small { font-size: 0.875rem; }
+      .notice { padding-top: 1rem; font-size: 0.875rem; color: var(--accent); font-weight: 600; }
+
+      /* 月 */
+      .moon { position: relative; margin: 0 auto; }
+      .moon .halo {
+        position: absolute; inset: 0; border-radius: 50%;
+        background: radial-gradient(circle at 38% 34%, var(--moon) 0%, transparent 72%);
+        opacity: 0.85;
+        animation: breathe 6s ease-in-out infinite;
+      }
+      .moon .disc {
+        position: absolute; border-radius: 50%; background: var(--moon);
+        box-shadow: 0 0 42px 6px color-mix(in srgb, var(--moon) 45%, transparent);
+      }
+      .moon .shadow { position: absolute; border-radius: 50%; background: var(--bg); opacity: 0.92; }
+      @keyframes breathe {
+        0%, 100% { transform: scale(1); opacity: 0.8; }
+        50% { transform: scale(1.06); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .moon .halo { animation: none; }
+      }
+
+      .home-hero { padding-top: 2.5rem; text-align: center; }
+      .home-hero .date { margin-top: 1.5rem; font-size: 0.875rem; letter-spacing: 0.12em; color: var(--dim); }
+      .home-hero h1 { margin: 0.75rem 0 0; font-size: 1.875rem; line-height: 1.45; font-weight: 600; }
+      .home-hero .lead { margin: 1rem auto 0; max-width: 28rem; color: var(--dim); }
+      .btn-primary {
+        display: block; width: 100%; max-width: 24rem; margin: 2rem auto 0;
+        border: 0; border-radius: 999px; padding: 1rem 1.5rem;
+        background: var(--accent); color: var(--on-accent);
+        font-size: 1.125rem; font-weight: 700;
+      }
+      .btn-primary:disabled { opacity: 0.6; cursor: default; }
+      .btn-ghost {
+        border: 1px solid var(--border); border-radius: 999px; padding: 0.7rem 1.4rem;
+        background: transparent; color: var(--text);
+      }
+      .btn-ghost:disabled { opacity: 0.5; cursor: default; }
+      .btn-danger {
+        border: 0; border-radius: 999px; padding: 0.7rem 1.4rem;
+        background: var(--danger); color: #fff; font-weight: 700;
+      }
+      @media (prefers-color-scheme: dark) { .btn-danger { color: #2a0a08; } }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+      .btn-row .btn-primary { width: auto; margin: 0; font-size: 1rem; padding: 0.8rem 1.6rem; }
+
+      h2.section { font-size: 1.25rem; margin: 3rem 0 0; font-weight: 600; }
+      .card {
+        display: block; width: 100%; text-align: left; margin-top: 0.75rem;
+        border: 0; border-radius: var(--radius); background: var(--surface);
+        padding: 1.25rem;
+      }
+      .card .card-date { font-size: 0.875rem; color: var(--dim); }
+      .card .card-closing { margin-top: 0.5rem; font-size: 1.125rem; line-height: 1.7; }
+      .card .card-words { margin-top: 0.75rem; font-size: 0.875rem; color: var(--dim); }
+      .panel { margin-top: 2rem; border-radius: var(--radius); background: var(--surface); padding: 1.25rem; }
+      .panel h3 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+      .panel p { margin: 0.6rem 0 0; }
+      .panel .btn-primary { margin: 1.2rem 0 0; max-width: none; font-size: 1rem; padding: 0.85rem 1.4rem; }
+      .panel .btn-row { margin-top: 1.2rem; }
+
+      /* フロー */
+      .flow-top { display: flex; align-items: center; justify-content: space-between; padding-top: 2rem; }
+      .btn-back { border: 0; background: transparent; color: var(--dim); padding: 0.5rem; font-size: 0.875rem; }
+      .steps { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 0.25rem; }
+      .steps li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+      .steps .dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--border); }
+      .steps li.is-done .dot { background: var(--accent); }
+      .steps .step-label { font-size: 0.75rem; white-space: nowrap; color: var(--dim); }
+      .steps li.current .step-label { color: var(--text); font-weight: 700; }
+      .step-body { margin-top: 2.5rem; }
+      .step-body h2 { margin: 0; font-size: 1.5rem; line-height: 1.5; font-weight: 600; }
+      .step-body .hint { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.8; color: var(--dim); }
+      .step-content { margin-top: 1.5rem; }
+      textarea.field, input.field {
+        width: 100%; border: 0; border-radius: var(--radius); background: var(--surface);
+        padding: 1rem; line-height: 1.7; resize: vertical;
+      }
+      textarea.field::placeholder, input.field::placeholder { color: var(--dim); }
+      textarea.closing-field { font-size: 1.125rem; }
+      .event-box { margin-bottom: 1.25rem; border-radius: var(--radius); background: var(--surface); padding: 1rem; }
+      .event-box .event-label { font-size: 0.75rem; letter-spacing: 0.12em; color: var(--dim); }
+      .event-box p { margin: 0.25rem 0 0; white-space: pre-wrap; }
+
+      .search-field {
+        width: 100%; border: 0; border-radius: 999px; background: var(--surface);
+        padding: 0.65rem 1rem;
+      }
+      .search-field::placeholder { color: var(--dim); }
+      .selected-line { margin-top: 1rem; font-size: 0.875rem; color: var(--dim); }
+      .selected-line strong { color: var(--text); font-weight: 600; }
+      .chip-grid { margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+      @media (min-width: 640px) { .chip-grid { grid-template-columns: repeat(3, 1fr); } }
+      .chip {
+        border: 0; border-radius: 1rem; background: var(--chip); color: var(--text);
+        padding: 0.65rem 0.8rem; text-align: left; line-height: 1.45;
+      }
+      .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+      .custom-row { margin-top: 1.25rem; display: flex; gap: 0.5rem; }
+      .custom-row input {
+        flex: 1; min-width: 0; border: 0; border-radius: 999px; background: var(--surface);
+        padding: 0.65rem 1rem; min-height: 44px;
+      }
+      .custom-row input::placeholder { color: var(--dim); }
+      .custom-row button { flex-shrink: 0; }
+      .source-note { margin-top: 1.5rem; font-size: 0.75rem; color: var(--dim); }
+      .need-state { margin-top: 2rem; border: 0; padding: 0; }
+      .need-state legend { font-size: 0.875rem; color: var(--dim); padding: 0; }
+      .pill-row { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .pill {
+        border: 0; border-radius: 999px; background: var(--chip); color: var(--text);
+        padding: 0.6rem 1rem; font-size: 0.875rem;
+      }
+      .pill[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+      dl.summary { margin: 2rem 0 0; }
+      dl.summary > div { margin-top: 1rem; }
+      dl.summary dt { font-size: 0.75rem; letter-spacing: 0.12em; color: var(--dim); }
+      dl.summary dd { margin: 0.25rem 0 0; white-space: pre-wrap; }
+
+      .done { padding-top: 4rem; text-align: center; }
+      .done .closing { margin: 2rem auto 0; max-width: 28rem; font-size: 1.5rem; line-height: 1.8; }
+      .done .request { margin: 1.5rem auto 0; max-width: 28rem; color: var(--dim); white-space: pre-wrap; }
+      .done .oyasumi { margin-top: 2.5rem; font-size: 0.875rem; color: var(--dim); }
+      .done .btn-row { justify-content: center; }
+
+      .history-head { padding-top: 2.5rem; }
+      .history-head h2 { margin: 0; font-size: 1.5rem; font-weight: 600; }
+      .detail-head { padding-top: 2rem; }
+      .detail-date { margin-top: 1rem; font-size: 0.875rem; letter-spacing: 0.12em; color: var(--dim); }
+      .detail-closing { margin-top: 0.75rem; font-size: 1.5rem; line-height: 1.8; }
+
+      /* 下部バー */
+      .tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+        border-top: 1px solid var(--border); background: var(--surface-2);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .tabbar-inner { max-width: 42rem; margin: 0 auto; display: flex; }
+      .tab {
+        flex: 1; border: 0; background: transparent; padding: 1rem 0;
+        font-size: 1rem; color: var(--dim);
+      }
+      .tab[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
+      .flow-footer {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bg);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .flow-footer-inner { max-width: 42rem; margin: 0 auto; padding: 1rem 1.25rem; }
+      .flow-footer .btn-primary { margin: 0; max-width: none; }
+      .visually-hidden {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap" id="app"></main>
+    <div id="bottom"></div>
+    <script>
+      "use strict";
+
+      /* 感情・ニーズの言葉は Rasur Foundation のカード（各48項目）の
+         日本語を、カードの順番どおりに使っています。 */
+      var FEELINGS = [
+        "こわい・恐怖", "怒っている", "イライラする", "恥ずかしい",
+        "つまらない・退屈", "自信がある", "混乱している", "落ち込んでいる",
+        "絶望している・必死の", "がっかり・失望した", "気落ちした", "落ち込んだ・苦しんでいる",
+        "勇気づけられる", "わくわく・興奮している", "不満だ", "感謝でいっぱい",
+        "申し訳ない", "しあわせな", "途方にくれる・無力の", "希望に満ちた",
+        "希望がない", "傷ついた", "不安な", "ねたましい・うらやましい",
+        "喜びにあふれる", "さびしい・ひとりぼっち", "まごついた・途方にくれた", "やる気にあふれた",
+        "緊張している", "マヒした・感じない", "いっぱいいっぱい・圧倒される", "後悔した・残念な",
+        "ほっとした", "憤慨している", "悲しい", "満ち足りた",
+        "神経がすり減る", "びっくり・驚いた", "うたがわしい", "疲れた・へとへと",
+        "引き裂かれている", "感動した・心に触れた", "信じている", "不確かな",
+        "居心地が悪い", "気が動転している", "正直で無防備な", "心配な"
+      ];
+      var NEEDS = [
+        "受け入れること", "価値の承認・感謝", "本物であること", "自主性",
+        "祝福・お祝いすること", "明確さ", "意思疎通", "つながり",
+        "配慮・思いやり", "貢献", "協力", "気楽さ",
+        "効率", "感情的な安心感", "共感", "平等であること",
+        "自由", "楽しみ", "成長", "調和",
+        "正直さ", "希望", "言行一致・誠実さ", "正しさ・公正さ",
+        "学び", "愛", "意味", "悼み・嘆き",
+        "おたがいさま", "秩序", "平和", "ニーズを満たす力",
+        "前進すること", "尊敬・尊重", "休息", "安全の保障",
+        "自己表現", "現実の共有", "空間・場・余裕", "支え・サポート",
+        "聴いてもらえること", "ありのまま・見てもらうこと", "帰属すること", "意図を理解してもらうこと",
+        "大事にする・大事にされること", "信頼", "理解", "心身の健やかさ"
+      ];
+      var NEED_STATE_LABEL = {
+        met: "満たされていた",
+        unmet: "満たされていなかった",
+        mixed: "両方あった"
+      };
+      var STEPS = ["出来事", "観察", "感情", "ニーズ", "リクエスト", "締め"];
+      var STORAGE_KEY = "oyasumi-jiko-kyokan:v1";
+
+      /* ---------- 保存（この端末のブラウザ内だけ） ---------- */
+      var storageAvailable = true;
+      function loadRows() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.map(sanitizeRow).filter(Boolean).sort(compareRows);
+        } catch (e) {
+          storageAvailable = false;
+          return [];
+        }
+      }
+      function persistRows() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+          storageAvailable = true;
+          return true;
+        } catch (e) {
+          storageAvailable = false;
+          return false;
+        }
+      }
+      function sanitizeRow(r) {
+        if (!r || typeof r !== "object") return null;
+        function str(v) { return typeof v === "string" ? v : ""; }
+        function arr(v) {
+          return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string" && x.trim(); }) : [];
+        }
+        var entryDate = str(r.entryDate);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(entryDate)) entryDate = todayKey();
+        return {
+          id: r.id != null && String(r.id) ? String(r.id) : newId(),
+          entryDate: entryDate,
+          event: str(r.event),
+          observation: str(r.observation),
+          feelings: arr(r.feelings),
+          needs: arr(r.needs),
+          needState: NEED_STATE_LABEL[r.needState] ? r.needState : "mixed",
+          request: str(r.request),
+          closing: str(r.closing),
+          createdAt: typeof r.createdAt === "number" ? r.createdAt : Date.now(),
+          updatedAt: typeof r.updatedAt === "number" ? r.updatedAt : Date.now()
+        };
+      }
+      function compareRows(a, b) {
+        if (a.entryDate !== b.entryDate) return a.entryDate < b.entryDate ? 1 : -1;
+        return b.createdAt - a.createdAt;
+      }
+      function newId() {
+        return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+      }
+
+      /* ---------- 状態 ---------- */
+      var rows = loadRows();
+      var state = {
+        view: "home", /* home | flow | done | history | detail */
+        step: 0,
+        draft: null,
+        detailId: null,
+        doneId: null,
+        notice: "",
+        confirmingDelete: false,
+        confirmingDeleteAll: false,
+        pendingImport: null, /* { rows: [...], fileName: string } */
+        queries: { feelings: "", needs: "" }
+      };
+
+      function todayKey() {
+        var now = new Date();
+        var m = String(now.getMonth() + 1).padStart(2, "0");
+        var d = String(now.getDate()).padStart(2, "0");
+        return now.getFullYear() + "-" + m + "-" + d;
+      }
+      function formatDate(key) {
+        var date = new Date(key + "T00:00:00");
+        if (isNaN(date.getTime())) return key;
+        return date.toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" });
+      }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function emptyDraft() {
+        return {
+          id: null, entryDate: todayKey(), event: "", observation: "",
+          feelings: [], needs: [], needState: "mixed",
+          request: "", closing: "", closingTouched: false
+        };
+      }
+      function draftFrom(r) {
+        return {
+          id: r.id, entryDate: r.entryDate, event: r.event,
+          observation: r.observation, feelings: r.feelings.slice(),
+          needs: r.needs.slice(), needState: r.needState,
+          request: r.request, closing: r.closing, closingTouched: true
+        };
+      }
+      function composeClosing(draft) {
+        var needs = draft.needs.join("と");
+        var feelings = draft.feelings.join("、");
+        if (needs && feelings) {
+          return draft.needState === "met"
+            ? "今日の私は、" + needs + "が満たされて、「" + feelings + "」と感じていたんだね。ありがとう、今日の私。"
+            : "今日の私は、" + needs + "を大切にしていたから、「" + feelings + "」と感じたんだね。それでいいよ。";
+        }
+        if (feelings) return "今日の私は、「" + feelings + "」と感じていたんだね。よく一日を過ごしたね。";
+        if (needs) return "今日の私は、" + needs + "を大切にしていたんだね。おやすみなさい。";
+        return "今日も一日、よく過ごしたね。おやすみなさい。";
+      }
+
+      /* ---------- 共通パーツ ---------- */
+      function moonHtml(size) {
+        var inset = Math.round(size * 0.18);
+        var shadow = Math.round(size * 0.52);
+        return '<div class="moon" aria-hidden="true" style="width:' + size + 'px;height:' + size + 'px">' +
+          '<div class="halo"></div>' +
+          '<div class="disc" style="inset:' + inset + 'px"></div>' +
+          '<div class="shadow" style="width:' + shadow + 'px;height:' + shadow + 'px;top:' +
+            Math.round(size * 0.12) + 'px;left:' + Math.round(size * 0.42) + 'px"></div>' +
+          "</div>";
+      }
+      function cardHtml(r) {
+        var words = r.feelings.concat(r.needs);
+        return '<button type="button" class="card" data-action="open" data-id="' + esc(r.id) +
+          '" aria-label="' + esc(formatDate(r.entryDate)) + 'の記録を開く">' +
+          '<span class="card-date">' + esc(formatDate(r.entryDate)) + "</span>" +
+          (r.closing
+            ? '<span class="card-closing mincho" style="display:block">' + esc(r.closing) + "</span>"
+            : '<span class="card-closing" style="display:block">' + esc(r.event || r.observation || "（言葉のない夜）") + "</span>") +
+          (words.length ? '<span class="card-words" style="display:block">' + esc(words.join(" ・ ")) + "</span>" : "") +
+          "</button>";
+      }
+      function summaryHtml(d) {
+        var lines = [];
+        if (d.event.trim()) lines.push(["出来事", d.event.trim()]);
+        if (d.observation.trim()) lines.push(["観察", d.observation.trim()]);
+        if (d.feelings.length) lines.push(["感情", d.feelings.join("、")]);
+        if (d.needs.length) lines.push(["ニーズ", d.needs.join("、") + "（" + NEED_STATE_LABEL[d.needState] + "）"]);
+        if (d.request.trim()) lines.push(["リクエスト", d.request.trim()]);
+        if (!lines.length) return "";
+        return '<dl class="summary">' + lines.map(function (line) {
+          return "<div><dt>" + esc(line[0]) + "</dt><dd>" + esc(line[1]) + "</dd></div>";
+        }).join("") + "</dl>";
+      }
+      function storageWarningHtml() {
+        if (storageAvailable) return "";
+        return '<p class="notice" role="status">この開き方では記録を保存できないようです。ブラウザで開き直してみてください。</p>';
+      }
+
+      /* ---------- 画面 ---------- */
+      function homeHtml() {
+        var today = todayKey();
+        var tonight = rows.filter(function (r) { return r.entryDate === today; })[0];
+        var recent = rows.slice(0, 3);
+        var html = '<section class="home-hero">' + moonHtml(72) +
+          '<p class="date">' + esc(formatDate(today)) + "の夜</p>" +
+          '<h1 class="mincho">今日、心に残っている<br>出来事はありますか？</h1>' +
+          '<p class="lead">出来事から始めて、観察・感情・ニーズ・リクエストの順に、3分ほどで今日を振り返って、自分に共感してから眠りましょう。</p>' +
+          '<button type="button" class="btn-primary" data-action="start">' +
+          (tonight ? "もうひとつ振り返る" : "今夜の振り返りを始める") + "</button></section>";
+        html += storageWarningHtml();
+        if (tonight) {
+          html += '<h2 class="section mincho">今夜の自己共感</h2>' + cardHtml(tonight);
+        } else if (recent.length) {
+          html += '<h2 class="section mincho">最近の夜</h2>' + recent.map(cardHtml).join("");
+        }
+        return html;
+      }
+
+      function pickerBodyHtml(kind) {
+        var options = kind === "feelings" ? FEELINGS : NEEDS;
+        var label = kind === "feelings" ? "感情" : "ニーズ";
+        var selected = state.draft[kind];
+        var extras = selected.filter(function (s) { return options.indexOf(s) === -1; });
+        var q = state.queries[kind].trim();
+        var visible = options.concat(extras).filter(function (o) { return !q || o.indexOf(q) !== -1; });
+        var html = "";
+        if (selected.length) {
+          html += '<p class="selected-line">選んだ' + label + "：<strong>" + esc(selected.join("、")) + "</strong></p>";
+        }
+        if (visible.length) {
+          html += '<div class="chip-grid" role="group" aria-label="' + label + 'の候補">' +
+            visible.map(function (option) {
+              var active = selected.indexOf(option) !== -1;
+              return '<button type="button" class="chip" data-action="toggle-chip" data-kind="' + kind +
+                '" data-value="' + esc(option) + '" aria-pressed="' + active +
+                '" aria-label="' + label + "：" + esc(option) + '">' + esc(option) + "</button>";
+            }).join("") + "</div>";
+        } else {
+          html += '<p class="small dim" style="margin-top:1rem">「' + esc(q) +
+            "」に合う言葉がありません。下から自分の言葉で追加できます。</p>";
+        }
+        return html;
+      }
+      function pickerHtml(kind) {
+        var label = kind === "feelings" ? "感情" : "ニーズ";
+        return '<div>' +
+          '<input class="search-field" type="search" data-search="' + kind + '" value="' +
+            esc(state.queries[kind]) + '" placeholder="言葉を検索" aria-label="' + label + 'を検索">' +
+          '<div id="picker-body-' + kind + '">' + pickerBodyHtml(kind) + "</div>" +
+          '<div class="custom-row">' +
+          '<input type="text" id="custom-' + kind + '" maxlength="40" placeholder="自分の言葉で追加" aria-label="' +
+            label + 'を自分の言葉で追加">' +
+          '<button type="button" class="btn-ghost" data-action="add-custom" data-kind="' + kind + '">追加</button>' +
+          "</div>" +
+          '<p class="source-note">言葉は Rasur Foundation の' + label + "カードより</p>" +
+          "</div>";
+      }
+      function stepShellHtml(title, hint, inner) {
+        return '<div class="step-body"><h2 class="mincho">' + esc(title) + "</h2>" +
+          '<p class="hint">' + esc(hint) + '</p><div class="step-content">' + inner + "</div></div>";
+      }
+      function flowHtml() {
+        var d = state.draft;
+        var step = state.step;
+        var html = '<section><div class="flow-top">' +
+          '<button type="button" class="btn-back" data-action="flow-back">' +
+          (step === 0 ? "やめる" : "← 戻る") + "</button>" +
+          '<span class="small dim">' +
+          (d.id ? esc(formatDate(d.entryDate)) + "の記録を編集中" : esc(formatDate(d.entryDate))) +
+          "</span></div>";
+        html += '<ol class="steps" aria-label="振り返りの段階">' + STEPS.map(function (label, i) {
+          return '<li class="' + (i <= step ? "is-done" : "") + (i === step ? " current" : "") + '">' +
+            '<span class="dot" aria-hidden="true"></span>' +
+            '<span class="step-label"' + (i === step ? ' aria-current="step"' : "") + ">" + label + "</span></li>";
+        }).join("") + "</ol>";
+
+        if (step === 0) {
+          html += stepShellHtml(
+            "今日、どんな出来事がありましたか？",
+            "まずは今日起こったことを、そのまま。整理も評価もいりません。心に残っている出来事を、思いつくままに置いてみてください。",
+            '<textarea class="field" rows="5" maxlength="2000" data-field="event" ' +
+              'aria-label="出来事：今日起こったこと" ' +
+              'placeholder="例：夕食のとき、パートナーと今日の出来事を話していたら、なんだかすれ違ってしまった">' +
+              esc(d.event) + "</textarea>"
+          );
+        } else if (step === 1) {
+          var eventBox = d.event.trim()
+            ? '<div class="event-box"><span class="event-label">出来事</span><p>' + esc(d.event.trim()) + "</p></div>"
+            : "";
+          html += stepShellHtml(
+            "その中で、いちばん感情が動いた一場面は？",
+            "ここからが「観察」です。出来事全体ではなく、その中でいちばん感情が動いた一場面だけを切り取って、静画のワンシーンを解説するように、考えや「思う」を交えず、あったことそのままを言葉にしてみましょう。誰が、何を、どうしていたか——カメラに映ることだけで十分です。",
+            eventBox +
+            '<textarea class="field" rows="5" maxlength="2000" data-field="observation" ' +
+              'aria-label="観察：いちばん感情が動いた一場面を、あったことそのままに" ' +
+              'placeholder="例：私が話している途中で、パートナーがスマホに目を落として「うん」と返事をした">' +
+              esc(d.observation) + "</textarea>"
+          );
+        } else if (step === 2) {
+          html += stepShellHtml(
+            "そのとき、何を感じましたか？",
+            "感情カードの48の言葉から、近いものをいくつでも。検索もできます。ぴったりの言葉がなければ、自分で書き加えてください。",
+            pickerHtml("feelings")
+          );
+        } else if (step === 3) {
+          var stateButtons = Object.keys(NEED_STATE_LABEL).map(function (key) {
+            return '<button type="button" class="pill" data-action="need-state" data-value="' + key +
+              '" aria-pressed="' + (d.needState === key) + '">' + NEED_STATE_LABEL[key] + "</button>";
+          }).join("");
+          html += stepShellHtml(
+            "その感情の奥で、大切にしていたものは？",
+            "ニーズは、あなたが心を豊かに保つために大切にしている普遍的な価値や願いです。ニーズカードの48の言葉から、近いものをいくつでも選んでください。",
+            pickerHtml("needs") +
+            '<fieldset class="need-state"><legend>そのニーズは、今日どうでしたか？</legend>' +
+            '<div class="pill-row" id="need-state-row">' + stateButtons + "</div></fieldset>"
+          );
+        } else if (step === 4) {
+          html += stepShellHtml(
+            "明日の自分に、小さなリクエストはありますか？",
+            "具体的で、「ノー」と言ってもいいリクエストを。あるいは、今夜自分に許すことでも。",
+            '<div class="pill-row" style="margin:0 0 1rem">' +
+              '<button type="button" class="pill" data-action="request-starter" data-value="明日の私は、">明日の私へのリクエスト</button>' +
+              '<button type="button" class="pill" data-action="request-starter" data-value="今夜の私は、">今夜、自分に許すこと</button>' +
+              "</div>" +
+              '<textarea class="field" id="request-field" rows="4" maxlength="1000" data-field="request" ' +
+              'aria-label="リクエスト：明日の自分へのリクエスト、または今夜許すこと" ' +
+              'placeholder="例：明日の私は、昼休みに10分だけ外を歩いてみる">' +
+              esc(d.request) + "</textarea>"
+          );
+        } else {
+          html += stepShellHtml(
+            "今夜の自分に、一言どうぞ",
+            "自動で一文を用意しました。あなたの言葉に書き換えても、そのままでも。",
+            '<textarea class="field closing-field mincho" rows="4" maxlength="1000" data-field="closing" ' +
+              'aria-label="締めの自己共感の一文">' + esc(d.closing) + "</textarea>" +
+              summaryHtml(d)
+          );
+        }
+        if (state.notice) html += '<p class="notice" role="status">' + esc(state.notice) + "</p>";
+        html += "</section>";
+        return html;
+      }
+
+      function doneHtml() {
+        var r = rows.filter(function (x) { return x.id === state.doneId; })[0];
+        if (!r) return homeHtml();
+        return '<section class="done">' + moonHtml(56) +
+          '<p class="closing mincho">' + esc(r.closing || "今日も一日、よく過ごしたね。") + "</p>" +
+          (r.request ? '<p class="request">' + esc(r.request) + "</p>" : "") +
+          '<p class="oyasumi">おやすみなさい。</p>' +
+          '<div class="btn-row">' +
+          '<button type="button" class="btn-primary" data-action="go-home">今夜の画面へ</button>' +
+          '<button type="button" class="btn-ghost" data-action="go-history">記録を見る</button>' +
+          "</div></section>";
+      }
+
+      function topCounts(pick, limit) {
+        var counts = {};
+        rows.forEach(function (r) {
+          pick(r).forEach(function (v) { counts[v] = (counts[v] || 0) + 1; });
+        });
+        return Object.keys(counts)
+          .map(function (k) { return [k, counts[k]]; })
+          .sort(function (a, b) { return b[1] - a[1]; })
+          .slice(0, limit || 5);
+      }
+      function backupPanelHtml() {
+        var html = '<section class="panel" aria-labelledby="backup-heading">' +
+          '<h3 id="backup-heading" class="mincho">記録の書き出し・読み込み</h3>' +
+          "<p>記録はこの端末のブラウザの中だけにあります。ブラウザのサイトデータを消したり機種を変えたりすると消えてしまうので、ときどきファイルに書き出して保管してください。書き出したファイルは、別の端末でも読み込めます。</p>";
+        if (state.pendingImport) {
+          html += "<p><strong>" + esc(state.pendingImport.fileName) + "</strong> から " +
+            state.pendingImport.rows.length + " 件の記録が見つかりました。いまの記録に取り込みますか？（同じ記録は新しい方を残します）</p>" +
+            '<div class="btn-row">' +
+            '<button type="button" class="btn-primary" data-action="confirm-import">取り込む</button>' +
+            '<button type="button" class="btn-ghost" data-action="cancel-import">やめておく</button>' +
+            "</div>";
+        } else {
+          html += '<div class="btn-row">' +
+            '<button type="button" class="btn-primary" data-action="export" ' +
+            (rows.length ? "" : "disabled") + ">記録を書き出す</button>" +
+            '<button type="button" class="btn-ghost" data-action="import">記録を読み込む</button>' +
+            "</div>" +
+            '<input class="visually-hidden" type="file" id="import-file" accept=".json,application/json" aria-label="書き出した記録ファイルを選ぶ">';
+        }
+        if (rows.length) {
+          html += '<div class="btn-row">';
+          if (!state.confirmingDeleteAll) {
+            html += '<button type="button" class="btn-ghost" data-action="delete-all">すべての記録を削除する</button>';
+          } else {
+            html += '<button type="button" class="btn-danger" data-action="confirm-delete-all">本当にすべて削除する</button>' +
+              '<button type="button" class="btn-ghost" data-action="cancel-delete-all">やめておく</button>';
+          }
+          html += "</div>";
+        }
+        html += "</section>";
+        return html;
+      }
+      function historyHtml() {
+        var html = '<section class="history-head"><h2 class="mincho">これまでの夜</h2>';
+        if (!rows.length) {
+          html += '<p class="dim" style="margin-top:1.5rem">まだ記録がありません。今夜、最初の振り返りを置いてみましょう。</p>';
+        }
+        var frequentNeeds = topCounts(function (r) { return r.needs; });
+        var frequentFeelings = topCounts(function (r) { return r.feelings; });
+        if (rows.length >= 3 && (frequentNeeds.length || frequentFeelings.length)) {
+          html += '<div class="panel"><h3 class="mincho">よく現れるもの</h3>';
+          if (frequentNeeds.length) {
+            html += '<p><span class="small dim">ニーズ　</span>' +
+              esc(frequentNeeds.map(function (e) { return e[0] + "（" + e[1] + "回）"; }).join("、")) + "</p>";
+          }
+          if (frequentFeelings.length) {
+            html += '<p><span class="small dim">感情　</span>' +
+              esc(frequentFeelings.map(function (e) { return e[0] + "（" + e[1] + "回）"; }).join("、")) + "</p>";
+          }
+          html += "</div>";
+        }
+        html += rows.map(cardHtml).join("");
+        html += backupPanelHtml();
+        html += "</section>";
+        return html;
+      }
+
+      function detailHtml() {
+        var r = rows.filter(function (x) { return x.id === state.detailId; })[0];
+        if (!r) {
+          return '<section class="detail-head"><p class="dim">この記録は見つかりませんでした。</p>' +
+            '<div class="btn-row"><button type="button" class="btn-ghost" data-action="go-history">記録へ戻る</button></div></section>';
+        }
+        var html = '<section class="detail-head">' +
+          '<button type="button" class="btn-back" data-action="go-history">← 記録へ</button>' +
+          '<p class="detail-date">' + esc(formatDate(r.entryDate)) + "の夜</p>" +
+          (r.closing ? '<p class="detail-closing mincho">' + esc(r.closing) + "</p>" : "") +
+          summaryHtml(draftFrom(r)) +
+          '<div class="btn-row" style="margin-top:3rem">' +
+          '<button type="button" class="btn-primary" data-action="edit" data-id="' + esc(r.id) + '">この記録を編集する</button>';
+        if (!state.confirmingDelete) {
+          html += '<button type="button" class="btn-ghost" data-action="delete">削除する</button>';
+        } else {
+          html += '<button type="button" class="btn-danger" data-action="confirm-delete">本当に削除する</button>' +
+            '<button type="button" class="btn-ghost" data-action="cancel-delete">やめておく</button>';
+        }
+        html += "</div></section>";
+        return html;
+      }
+
+      function bottomHtml() {
+        if (state.view === "flow") {
+          var last = state.step === STEPS.length - 1;
+          return '<div class="flow-footer"><div class="flow-footer-inner">' +
+            '<button type="button" class="btn-primary" data-action="' + (last ? "save" : "next") + '">' +
+            (last ? "保存して、おやすみなさい" : "次へ") + "</button></div></div>";
+        }
+        var homeActive = state.view === "home" || state.view === "done";
+        var historyActive = state.view === "history" || state.view === "detail";
+        return '<nav class="tabbar" aria-label="画面の切り替え"><div class="tabbar-inner">' +
+          '<button type="button" class="tab" data-action="go-home" aria-pressed="' + homeActive + '">今夜</button>' +
+          '<button type="button" class="tab" data-action="go-history" aria-pressed="' + historyActive + '">記録</button>' +
+          "</div></nav>";
+      }
+
+      function render(scrollTop) {
+        var app = document.getElementById("app");
+        var notice = state.notice && state.view !== "flow"
+          ? '<p class="notice" role="status">' + esc(state.notice) + "</p>" : "";
+        if (state.view === "home") app.innerHTML = notice + homeHtml();
+        else if (state.view === "flow") app.innerHTML = flowHtml();
+        else if (state.view === "done") app.innerHTML = notice + doneHtml();
+        else if (state.view === "history") app.innerHTML = notice + historyHtml();
+        else app.innerHTML = notice + detailHtml();
+        document.getElementById("bottom").innerHTML = bottomHtml();
+        if (scrollTop) window.scrollTo(0, 0);
+      }
+
+      /* ---------- 書き出し・読み込み ---------- */
+      function downloadBlob(blob, fileName) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+      function exportRows() {
+        var data = {
+          app: "お休み前の自己共感アプリ",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          reflections: rows
+        };
+        downloadBlob(
+          new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" }),
+          "自己共感の記録_" + todayKey() + ".json"
+        );
+        state.notice = "記録を書き出しました。大切な場所に保管してください。";
+        render(false);
+      }
+      function handleImportFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result));
+            var list = Array.isArray(parsed) ? parsed : parsed.reflections;
+            if (!Array.isArray(list)) throw new Error("format");
+            var imported = list.map(sanitizeRow).filter(Boolean);
+            if (!imported.length) throw new Error("empty");
+            state.pendingImport = { rows: imported, fileName: file.name };
+            state.notice = "";
+          } catch (e) {
+            state.pendingImport = null;
+            state.notice = "そのファイルは読み込めませんでした。書き出した記録ファイルを選んでください。";
+          }
+          render(false);
+        };
+        reader.onerror = function () {
+          state.notice = "ファイルを読み込めませんでした。もう一度お試しください。";
+          render(false);
+        };
+        reader.readAsText(file);
+      }
+      function confirmImport() {
+        var imported = state.pendingImport.rows;
+        var byId = {};
+        rows.forEach(function (r) { byId[r.id] = r; });
+        var added = 0, updated = 0;
+        imported.forEach(function (r) {
+          var existing = byId[r.id];
+          if (!existing) { byId[r.id] = r; added++; }
+          else if (r.updatedAt > existing.updatedAt) { byId[r.id] = r; updated++; }
+        });
+        rows = Object.keys(byId).map(function (k) { return byId[k]; }).sort(compareRows);
+        state.pendingImport = null;
+        var saved = persistRows();
+        state.notice = saved
+          ? "取り込みました（新しく " + added + " 件、更新 " + updated + " 件）。"
+          : "取り込みましたが、この端末に保存できませんでした。";
+        render(false);
+      }
+
+      /* ---------- 操作 ---------- */
+      function startFlow(draft) {
+        state.draft = draft;
+        state.step = 0;
+        state.notice = "";
+        state.queries = { feelings: "", needs: "" };
+        state.view = "flow";
+        render(true);
+      }
+      function saveDraft() {
+        var d = state.draft;
+        var hasContent = d.event.trim() || d.observation.trim() ||
+          d.feelings.length || d.needs.length || d.request.trim();
+        if (!hasContent) {
+          state.notice = "どこか一か所だけでも、今夜の言葉を置いてみてください。";
+          render(false);
+          return;
+        }
+        var now = Date.now();
+        var existing = d.id ? rows.filter(function (r) { return r.id === d.id; })[0] : null;
+        var row = {
+          id: existing ? existing.id : newId(),
+          entryDate: d.entryDate,
+          event: d.event.trim(),
+          observation: d.observation.trim(),
+          feelings: d.feelings.slice(),
+          needs: d.needs.slice(),
+          needState: d.needState,
+          request: d.request.trim(),
+          closing: d.closing.trim(),
+          createdAt: existing ? existing.createdAt : now,
+          updatedAt: now
+        };
+        rows = rows.filter(function (r) { return r.id !== row.id; });
+        rows.push(row);
+        rows.sort(compareRows);
+        var saved = persistRows();
+        state.doneId = row.id;
+        state.view = "done";
+        state.notice = saved ? "" : "この開き方では保存できませんでした。ブラウザで開き直すと、この端末に保存できます。";
+        render(true);
+      }
+
+      document.addEventListener("click", function (event) {
+        var el = event.target.closest("[data-action]");
+        if (!el) return;
+        var action = el.getAttribute("data-action");
+        if (action === "start") startFlow(emptyDraft());
+        else if (action === "go-home") { state.view = "home"; state.notice = ""; render(true); }
+        else if (action === "go-history") {
+          state.view = "history"; state.confirmingDelete = false; state.notice = ""; render(true);
+        } else if (action === "open") {
+          state.detailId = el.getAttribute("data-id");
+          state.confirmingDelete = false; state.view = "detail"; render(true);
+        } else if (action === "edit") {
+          var target = rows.filter(function (r) { return r.id === el.getAttribute("data-id"); })[0];
+          if (target) startFlow(draftFrom(target));
+        } else if (action === "flow-back") {
+          if (state.step === 0) { state.view = "home"; render(true); }
+          else { state.step--; state.notice = ""; render(true); }
+        } else if (action === "next") {
+          if (state.step === 4 && !state.draft.closingTouched) {
+            state.draft.closing = composeClosing(state.draft);
+          }
+          state.step = Math.min(state.step + 1, STEPS.length - 1);
+          state.notice = "";
+          render(true);
+        } else if (action === "save") saveDraft();
+        else if (action === "toggle-chip") {
+          var kind = el.getAttribute("data-kind");
+          var value = el.getAttribute("data-value");
+          var selected = state.draft[kind];
+          var idx = selected.indexOf(value);
+          if (idx === -1) selected.push(value); else selected.splice(idx, 1);
+          document.getElementById("picker-body-" + kind).innerHTML = pickerBodyHtml(kind);
+        } else if (action === "add-custom") {
+          var k2 = el.getAttribute("data-kind");
+          var input = document.getElementById("custom-" + k2);
+          var v = input.value.trim();
+          if (!v) return;
+          if (state.draft[k2].indexOf(v) === -1) state.draft[k2].push(v);
+          input.value = "";
+          document.getElementById("picker-body-" + k2).innerHTML = pickerBodyHtml(k2);
+        } else if (action === "need-state") {
+          state.draft.needState = el.getAttribute("data-value");
+          var buttons = document.querySelectorAll("#need-state-row .pill");
+          buttons.forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-value") === state.draft.needState));
+          });
+        } else if (action === "request-starter") {
+          state.draft.request = el.getAttribute("data-value");
+          var field = document.getElementById("request-field");
+          field.value = state.draft.request;
+          field.focus();
+        } else if (action === "delete") { state.confirmingDelete = true; render(false); }
+        else if (action === "cancel-delete") { state.confirmingDelete = false; render(false); }
+        else if (action === "confirm-delete") {
+          rows = rows.filter(function (r) { return r.id !== state.detailId; });
+          persistRows();
+          state.confirmingDelete = false;
+          state.view = "history";
+          state.notice = "記録を削除しました。";
+          render(true);
+        } else if (action === "export") exportRows();
+        else if (action === "import") document.getElementById("import-file").click();
+        else if (action === "confirm-import") confirmImport();
+        else if (action === "cancel-import") { state.pendingImport = null; render(false); }
+        else if (action === "delete-all") { state.confirmingDeleteAll = true; render(false); }
+        else if (action === "cancel-delete-all") { state.confirmingDeleteAll = false; render(false); }
+        else if (action === "confirm-delete-all") {
+          rows = [];
+          persistRows();
+          state.confirmingDeleteAll = false;
+          state.notice = "すべての記録を削除しました。";
+          render(false);
+        }
+      });
+
+      document.addEventListener("input", function (event) {
+        var field = event.target.getAttribute && event.target.getAttribute("data-field");
+        if (field && state.draft) {
+          state.draft[field] = event.target.value;
+          if (field === "closing") state.draft.closingTouched = true;
+          return;
+        }
+        var search = event.target.getAttribute && event.target.getAttribute("data-search");
+        if (search) {
+          state.queries[search] = event.target.value;
+          document.getElementById("picker-body-" + search).innerHTML = pickerBodyHtml(search);
+        }
+      });
+
+      document.addEventListener("change", function (event) {
+        if (event.target.id === "import-file") {
+          handleImportFile(event.target.files && event.target.files[0]);
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter") return;
+        var id = event.target.id || "";
+        if (id === "custom-feelings" || id === "custom-needs") {
+          event.preventDefault();
+          var kind = id.replace("custom-", "");
+          var v = event.target.value.trim();
+          if (!v) return;
+          if (state.draft[kind].indexOf(v) === -1) state.draft[kind].push(v);
+          event.target.value = "";
+          document.getElementById("picker-body-" + kind).innerHTML = pickerBodyHtml(kind);
+        }
+      });
+
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(function () {});
+      }
+      render(false);
+    </script>
+  </body>
+</html>
